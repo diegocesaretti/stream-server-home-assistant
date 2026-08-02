@@ -75,7 +75,7 @@ RUN apt-get update \
         libssl3 \
         libtorrent-rasterbar2.0 \
         libxdo3 \
-        python3-minimal \
+        python3 \
         tini \
     && rm -rf /var/lib/apt/lists/*
 
