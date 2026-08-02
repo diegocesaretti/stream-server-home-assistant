@@ -4,3 +4,4 @@ configuration:
     description: Cantidad de detalle que muestra el servidor Rust en el registro.
 network:
   11470/tcp: API HTTP compatible con Stremio
+  11471/tcp: API de limpieza de caché de reproducción
