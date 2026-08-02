@@ -76,9 +76,9 @@ shutdown() {
 }
 trap shutdown TERM INT EXIT
 
-# Versions before 0.4.0 persisted server cache and state under /data. Remove it
-# once during startup so upgrades immediately recover the consumed disk space.
-rm -rf /data/cache /data/config
+# Versions before 0.4.0 used HOME=/data. Preserve only Home Assistant's options
+# file and remove every legacy cache, database and generated server-state path.
+find /data -mindepth 1 -maxdepth 1 ! -name options.json -exec rm -rf -- {} +
 rm -f "${CLEANUP_FLAG}"
 prepare_runtime
 
