@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0
+
+- Moves all torrent pieces, indexes and temporary stream-server state from persistent `/data` storage to `/tmp`.
+- Removes legacy `/data/cache` and `/data/config` directories during the first start after updating.
+- Adds a small cleanup API on TCP port `11471`.
+- Restarts only the stream-server process and recreates an empty temporary workspace when playback cleanup is requested.
+- Keeps `/data/options.json` persistent and leaves paused playback buffered.
+
 ## 0.3.0
 
 - Publishes native `aarch64` and `amd64` container images to GitHub Container Registry.
