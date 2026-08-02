@@ -4,3 +4,4 @@ configuration:
     description: Logging verbosity for the Rust stream server.
 network:
   11470/tcp: Stremio-compatible HTTP API
+  11471/tcp: Playback cache cleanup API

@@ -74,6 +74,7 @@ jobs:
           PY
           echo "version=$(cat version.txt)" >> "$GITHUB_OUTPUT"
           bash -n stream_server/run.sh
+          python -m py_compile stream_server/control.py
 
       - name: Build ${{ matrix.arch }} app image
         id: docker_build
@@ -108,7 +109,7 @@ jobs:
         if: steps.docker_build.outcome == 'success'
         run: docker image inspect stream-server-home-assistant:${{ matrix.arch }} >/dev/null
 
-      - name: Smoke test HTTP API
+      - name: Smoke test HTTP API and cache cleanup
         id: smoke_test
         if: steps.docker_build.outcome == 'success'
         continue-on-error: true
@@ -118,8 +119,10 @@ jobs:
           DATA_DIR="${RUNNER_TEMP}/stream-server-home-assistant-${{ matrix.arch }}"
           LOG_FILE="docker-runtime-${{ matrix.arch }}.log"
           CONTAINER_NAME="stream-server-home-assistant-${{ matrix.arch }}-test"
-          mkdir -p "${DATA_DIR}"
+          mkdir -p "${DATA_DIR}/cache" "${DATA_DIR}/config"
           printf '%s\n' '{"log_level":"info"}' >"${DATA_DIR}/options.json"
+          printf '%s\n' legacy >"${DATA_DIR}/cache/legacy-marker"
+          printf '%s\n' legacy >"${DATA_DIR}/config/legacy-marker"
 
           cleanup() {
             docker logs "${CONTAINER_NAME}" >"${LOG_FILE}" 2>&1 || true
@@ -130,6 +133,7 @@ jobs:
           docker run --detach \
             --name "${CONTAINER_NAME}" \
             --publish 11470:11470 \
+            --publish 11471:11471 \
             --volume "${DATA_DIR}:/data" \
             stream-server-home-assistant:${{ matrix.arch }} >/dev/null
 
@@ -137,7 +141,7 @@ jobs:
             if curl --fail --silent --show-error \
               http://127.0.0.1:11470/heartbeat >heartbeat.json; then
               cat heartbeat.json
-              exit 0
+              break
             fi
             if [[ "$(docker inspect --format '{{.State.Running}}' "${CONTAINER_NAME}")" != "true" ]]; then
               echo "Container exited before the heartbeat endpoint became ready"
@@ -145,8 +149,39 @@ jobs:
             fi
             sleep 2
           done
+          curl --fail --silent --show-error http://127.0.0.1:11470/heartbeat >/dev/null
+          curl --fail --silent --show-error http://127.0.0.1:11471/health | tee control-health.json
 
-          echo "Heartbeat endpoint did not become ready within 120 seconds"
+          test ! -e "${DATA_DIR}/cache/legacy-marker"
+          test ! -e "${DATA_DIR}/config/legacy-marker"
+
+          docker exec "${CONTAINER_NAME}" sh -c \
+            'mkdir -p /tmp/stream-server-runtime/cache && echo stale >/tmp/stream-server-runtime/cache/cleanup-marker'
+          curl --fail --silent --show-error \
+            --request POST \
+            --header 'Content-Type: application/json' \
+            --data '{}' \
+            http://127.0.0.1:11471/cleanup | tee cleanup-response.json
+
+          for _ in $(seq 1 40); do
+            if ! docker exec "${CONTAINER_NAME}" \
+              test -e /tmp/stream-server-runtime/cache/cleanup-marker; then
+              break
+            fi
+            sleep 0.5
+          done
+          docker exec "${CONTAINER_NAME}" \
+            test ! -e /tmp/stream-server-runtime/cache/cleanup-marker
+
+          for _ in $(seq 1 60); do
+            if curl --fail --silent --show-error \
+              http://127.0.0.1:11470/heartbeat >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+
+          echo "Heartbeat endpoint did not recover after cache cleanup"
           exit 1
 
       - name: Upload runtime log

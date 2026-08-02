@@ -22,6 +22,8 @@ Use the Raspberry Pi or Home Assistant host LAN address rather than `localhost`,
 
 Version `0.3.0` and later use prebuilt multi-architecture images from GitHub Container Registry. Home Assistant downloads the correct `aarch64` or `amd64` image instead of compiling Rust on the host.
 
+Version `0.4.0` keeps torrent pieces and generated server state in temporary storage. The companion integration requests cleanup after playback stops; pausing keeps the current buffer. Updating also removes legacy persistent server data while preserving the app options.
+
 ### Prototype migration
 
 Version `0.2.0` changed the app slug from `stremio_stream_engine` to `stream_server_home_assistant`. Home Assistant treats it as a different app. Remove the old prototype before installing the current version.

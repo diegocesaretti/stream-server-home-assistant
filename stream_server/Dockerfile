@@ -75,17 +75,19 @@ RUN apt-get update \
         libssl3 \
         libtorrent-rasterbar2.0 \
         libxdo3 \
+        python3 \
         tini \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /src/target/release/server /usr/local/bin/stream-server
 COPY --from=builder /src/LICENSE /usr/share/licenses/stream-server/LICENSE
 COPY run.sh /run.sh
+COPY control.py /control.py
 
-RUN chmod 0755 /run.sh /usr/local/bin/stream-server \
-    && mkdir -p /data/config /data/cache
+RUN chmod 0755 /run.sh /control.py /usr/local/bin/stream-server \
+    && mkdir -p /data
 
-EXPOSE 11470/tcp
+EXPOSE 11470/tcp 11471/tcp
 
 ENTRYPOINT ["/usr/bin/tini", "--"]
 CMD ["/run.sh"]

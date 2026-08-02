@@ -1,5 +1,5 @@
 name: Stream Server for Home Assistant
-version: "0.3.0"
+version: "0.4.0"
 slug: stream_server_home_assistant
 description: >-
   Local Stremio-compatible torrent stream server for Stremio Stream Bridge.
@@ -13,8 +13,10 @@ boot: auto
 init: false
 ports:
   11470/tcp: 11470
+  11471/tcp: 11471
 ports_description:
   11470/tcp: Stremio-compatible HTTP API
+  11471/tcp: Playback cache cleanup API
 webui: http://[HOST]:[PORT:11470]/
 watchdog: http://[HOST]:[PORT:11470]/heartbeat
 map:
